@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clutter Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F8F4EC;
+    --surface:#FFFFFF;
+    --ink:#2B2A26;
+    --ink-soft:#6B6A63;
+    --moss:#63765A;
+    --moss-dark:#4A5A43;
+    --slate:#54727F;
+    --line:#DCD4C4;
+    --label-shadow: 0 3px 10px rgba(43,42,38,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    margin:0;
+  }
+  .wrap{
+    max-width:760px;
+    margin:0 auto;
+    padding:48px 24px 96px;
+  }
+  header.hero{
+    margin-bottom:40px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--moss-dark);
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  h1{
+    font-size:38px;
+    line-height:1.1;
+    color:var(--ink);
+    margin-bottom:12px;
+  }
+  .sub{
+    color:var(--ink-soft);
+    font-size:16px;
+    line-height:1.5;
+    max-width:520px;
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:28px;
+    margin-bottom:24px;
+  }
+  .section-title{
+    font-size:13px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    font-weight:600;
+    margin-bottom:14px;
+  }
+  .mode-toggle{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .mode-btn{
+    flex:1;
+    min-width:200px;
+    text-align:left;
+    padding:16px;
+    border-radius:10px;
+    border:1.5px solid var(--line);
+    background:var(--paper);
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .mode-btn strong{
+    display:block;
+    font-size:15px;
+    margin-bottom:4px;
+    color:var(--ink);
+  }
+  .mode-btn span{
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .mode-btn.active{
+    border-color:var(--moss);
+    background:#EFF2E9;
+  }
+  .mode-btn.active strong{ color:var(--moss-dark); }
+
+  .drop{
+    display:block;
+    width:100%;
+    border:1.5px dashed var(--line);
+    border-radius:12px;
+    padding:32px;
+    text-align:center;
+    cursor:pointer;
+    color:var(--ink-soft);
+    font-size:14px;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .drop:hover{ border-color:var(--moss); background:#F5F7F1; }
+  .drop strong{ color:var(--ink); display:block; margin-bottom:4px; font-size:15px;}
+  #fileInput{ display:none; }
+
+  .thumbs{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:16px;
+  }
+  .thumb{
+    position:relative;
+    width:84px;
+    height:84px;
+    border-radius:8px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb .rm{
+    position:absolute;
+    top:2px; right:2px;
+    width:20px; height:20px;
+    border-radius:50%;
+    background:rgba(43,42,38,0.7);
+    color:#fff;
+    border:none;
+    font-size:12px;
+    cursor:pointer;
+    line-height:20px;
+  }
+
+  .row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-top:20px;
+  }
+  .toggle-line{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:14px;
+    color:var(--ink-soft);
+  }
+  .toggle-line input{ accent-color:var(--moss); width:16px; height:16px; }
+
+  .btn-primary{
+    background:var(--moss);
+    color:#fff;
+    border:none;
+    padding:14px 26px;
+    border-radius:9px;
+    font-size:15px;
+    font-weight:600;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .btn-primary:hover{ background:var(--moss-dark); }
+  .btn-primary:disabled{ background:#B9BDB2; cursor:not-allowed; }
+
+  .btn-secondary{
+    background:none;
+    border:1.5px solid var(--line);
+    color:var(--ink);
+    padding:10px 18px;
+    border-radius:9px;
+    font-size:14px;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+  }
+  .btn-secondary:hover{ border-color:var(--moss); }
+
+  .status{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin-top:14px;
+    display:none;
+  }
+  .status.show{ display:block; }
+
+  .error-box{
+    background:#FBEDEA;
+    border:1px solid #E3B7AC;
+    color:#8A3B2B;
+    padding:14px 16px;
+    border-radius:10px;
+    font-size:14px;
+    margin-top:14px;
+    display:none;
+  }
+  .error-box.show{ display:block; }
+
+  /* Results */
+  #results{ display:none; }
+  #results.show{ display:block; }
+
+  .room-summary{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:6px;
+  }
+  .severity-pill{
+    display:inline-block;
+    background:#EFF2E9;
+    color:var(--moss-dark);
+    font-size:12px;
+    font-weight:600;
+    padding:4px 12px;
+    border-radius:999px;
+    letter-spacing:0.02em;
+  }
+  .summary-text{
+    color:var(--ink-soft);
+    font-size:15px;
+    line-height:1.55;
+    margin:14px 0 0;
+  }
+
+  .issues{
+    margin:18px 0 0;
+    padding:0;
+    list-style:none;
+  }
+  .issues li{
+    font-size:14px;
+    color:var(--ink);
+    padding:8px 0 8px 20px;
+    position:relative;
+    border-bottom:1px solid var(--line);
+  }
+  .issues li:last-child{ border-bottom:none; }
+  .issues li:before{
+    content:"—";
+    position:absolute;
+    left:0;
+    color:var(--slate);
+  }
+
+  .encouragement{
+    background:#EEF3F4;
+    border-left:3px solid var(--slate);
+    padding:14px 18px;
+    border-radius:8px;
+    font-size:14px;
+    color:#33474E;
+    line-height:1.55;
+    margin:18px 0;
+  }
+
+  .professional-note{
+    background:#FCF6E9;
+    border-left:3px solid #C79A3B;
+    padding:14px 18px;
+    border-radius:8px;
+    font-size:14px;
+    color:#5B4A1E;
+    line-height:1.55;
+    margin:18px 0;
+  }
+
+  .steps-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin:28px 0 16px;
+  }
+
+  .step-label{
+    position:relative;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:2px 10px 10px 2px;
+    padding:16px 18px 16px 22px;
+    margin-bottom:12px;
+    box-shadow:var(--label-shadow);
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+  }
+  .step-label:before{
+    content:"";
+    position:absolute;
+    left:-1px; top:10%;
+    height:80%;
+    width:6px;
+    background:var(--moss);
+    border-radius:3px;
+  }
+  .step-label.done{ opacity:0.5; }
+  .step-label.done .step-title{ text-decoration:line-through; }
+
+  .step-check{
+    margin-top:2px;
+    width:20px;
+    height:20px;
+    accent-color:var(--moss);
+    flex-shrink:0;
+    cursor:pointer;
+  }
+  .step-body{ flex:1; }
+  .step-title{
+    font-size:15px;
+    font-weight:600;
+    color:var(--ink);
+    margin-bottom:4px;
+  }
+  .step-detail{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    line-height:1.5;
+    margin-bottom:8px;
+  }
+  .step-meta{
+    display:flex;
+    gap:10px;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--slate);
+    font-weight:600;
+  }
+  .step-meta span{
+    background:#EEF3F4;
+    padding:3px 9px;
+    border-radius:999px;
+  }
+
+  .progress-line{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-top:20px;
+  }
+
+  footer{
+    margin-top:40px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+    font-size:12.5px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Clutter Advisor · Prototype</div>
+    <h1>Show me the room.<br>I'll give you the plan.</h1>
+    <p class="sub">Upload a photo of any space. Pick the mode that fits how it feels to you right now. Get a clear, step-by-step plan back — no judgment, no walls of text.</p>
+  </header>
+
+  <div class="card">
+    <div class="section-title">1 · Choose a mode</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" data-mode="general" id="modeGeneral">
+        <strong>General organization</strong>
+        <span>Efficient, practical steps — storage, donate/toss/keep.</span>
+      </button>
+      <button class="mode-btn" data-mode="hoarding" id="modeHoarding">
+        <strong>Gentle support mode</strong>
+        <span>Smaller steps, no judgment, for when it feels overwhelming.</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">2 · Upload photos</div>
+    <label class="drop" id="dropZone" for="fileInput">
+      <strong>Click to upload, or drag photos here</strong>
+      You can add more than one photo of the same space.
+    </label>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+    <div class="thumbs" id="thumbs"></div>
+
+    <div class="row">
+      <label class="toggle-line">
+        <input type="checkbox" id="startSmall">
+        Start small — show me one step at a time
+      </label>
+      <button class="btn-primary" id="analyzeBtn" disabled>Analyze photos</button>
+    </div>
+    <div class="status" id="statusMsg">Analyzing your space…</div>
+    <div class="error-box" id="errorMsg"></div>
+  </div>
+
+  <div id="results" class="card">
+    <div class="room-summary">
+      <h2 id="roomType">Room</h2>
+      <span class="severity-pill" id="severityPill">—</span>
+    </div>
+    <p class="summary-text" id="summaryText"></p>
+
+    <div id="encouragementBox"></div>
+    <div id="professionalBox"></div>
+
+    <ul class="issues" id="issuesList"></ul>
+
+    <div class="steps-header">
+      <div class="section-title" style="margin:0;">Your plan</div>
+      <button class="btn-secondary" id="toggleAllSteps" style="display:none;">Show all steps</button>
+    </div>
+    <div id="stepsContainer"></div>
+    <div class="progress-line" id="progressLine"></div>
+  </div>
+
+  <footer>
+    Prototype only — this build has no account system, payments, or saved history yet. Photos are sent directly to the AI model for analysis in this session and are not stored anywhere by this app. This tool gives general organizing suggestions and is not a substitute for professional or medical advice; if clutter is tied to something you're struggling with, a therapist or a professional organizer experienced with chronic disorganization can help in ways a checklist can't.
+  </footer>
+
+</div>
+
+<script>
+const state = {
+  mode: 'general',
+  files: [],       // {dataUrl, mediaType, base64}
+  startSmall: false,
+  steps: [],
+  revealedCount: 1
+};
+
+const modeGeneralBtn = document.getElementById('modeGeneral');
+const modeHoardingBtn = document.getElementById('modeHoarding');
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const thumbsEl = document.getElementById('thumbs');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const statusMsg = document.getElementById('statusMsg');
+const errorMsg = document.getElementById('errorMsg');
+const startSmallCheckbox = document.getElementById('startSmall');
+const resultsEl = document.getElementById('results');
+const toggleAllStepsBtn = document.getElementById('toggleAllSteps');
+
+modeGeneralBtn.addEventListener('click', () => setMode('general'));
+modeHoardingBtn.addEventListener('click', () => setMode('hoarding'));
+
+function setMode(mode){
+  state.mode = mode;
+  modeGeneralBtn.classList.toggle('active', mode === 'general');
+  modeHoardingBtn.classList.toggle('active', mode === 'hoarding');
+}
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = 'var(--moss)'; });
+dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = 'var(--line)'; });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'var(--line)';
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+startSmallCheckbox.addEventListener('change', e => { state.startSmall = e.target.checked; renderSteps(); });
+
+function handleFiles(fileList){
+  errorMsg.classList.remove('show');
+  const filesArr = [...fileList];
+  filesArr.forEach(file => {
+    const objectUrl = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      const base64 = dataUrl.split(',')[1];
+      const mediaType = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
+      state.files.push({ objectUrl, base64, mediaType });
+      renderThumbs();
+      analyzeBtn.disabled = state.files.length === 0;
+    };
+    reader.onerror = () => {
+      errorMsg.textContent = 'Could not read one of the selected photos. Try a different file.';
+      errorMsg.classList.add('show');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderThumbs(){
+  thumbsEl.innerHTML = '';
+  if(state.files.length){
+    const count = document.createElement('div');
+    count.style.cssText = 'font-size:13px;color:var(--ink-soft);width:100%;margin-bottom:4px;';
+    count.textContent = state.files.length + ' photo(s) selected';
+    thumbsEl.appendChild(count);
+  }
+  state.files.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'thumb';
+    div.innerHTML = `<img src="${f.objectUrl}"><button class="rm" data-i="${i}">×</button>`;
+    thumbsEl.appendChild(div);
+  });
+  thumbsEl.querySelectorAll('.rm').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.files.splice(Number(btn.dataset.i), 1);
+      renderThumbs();
+      analyzeBtn.disabled = state.files.length === 0;
+    });
+  });
+}
+
+analyzeBtn.addEventListener('click', analyze);
+
+async function analyze(){
+  errorMsg.classList.remove('show');
+  resultsEl.classList.remove('show');
+  analyzeBtn.disabled = true;
+  statusMsg.classList.add('show');
+
+  try{
+    const response = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: state.mode,
+        images: state.files.map(f => ({ base64: f.base64, mediaType: f.mediaType }))
+      })
+    });
+
+    const data = await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error || 'The analysis service returned an error.');
+    }
+
+    renderResults(data);
+  }catch(err){
+    errorMsg.textContent = err.message || 'Something went wrong analyzing your photos.';
+    errorMsg.classList.add('show');
+  }finally{
+    statusMsg.classList.remove('show');
+    analyzeBtn.disabled = state.files.length === 0;
+  }
+}
+
+function renderResults(data){
+  document.getElementById('roomType').textContent = data.room_type || 'Your space';
+  document.getElementById('severityPill').textContent = data.severity_label || '—';
+  document.getElementById('summaryText').textContent = data.summary || '';
+
+  const encBox = document.getElementById('encouragementBox');
+  encBox.innerHTML = data.encouragement
+    ? `<div class="encouragement">${escapeHtml(data.encouragement)}</div>` : '';
+
+  const proBox = document.getElementById('professionalBox');
+  proBox.innerHTML = data.professional_note
+    ? `<div class="professional-note">${escapeHtml(data.professional_note)}</div>` : '';
+
+  const issuesList = document.getElementById('issuesList');
+  issuesList.innerHTML = '';
+  (data.top_issues || []).forEach(issue => {
+    const li = document.createElement('li');
+    li.textContent = issue;
+    issuesList.appendChild(li);
+  });
+
+  state.steps = (data.steps || []).map(s => ({...s, done:false}));
+  state.revealedCount = 1;
+  toggleAllStepsBtn.style.display = state.startSmall ? 'inline-block' : 'none';
+  renderSteps();
+
+  resultsEl.classList.add('show');
+  resultsEl.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+toggleAllStepsBtn.addEventListener('click', () => {
+  state.revealedCount = state.revealedCount === 1 ? state.steps.length : 1;
+  renderSteps();
+});
+
+function renderSteps(){
+  toggleAllStepsBtn.style.display = state.startSmall && state.steps.length > 1 ? 'inline-block' : 'none';
+  toggleAllStepsBtn.textContent = state.revealedCount === 1 ? 'Show all steps' : 'Back to one step';
+
+  const container = document.getElementById('stepsContainer');
+  container.innerHTML = '';
+
+  let visibleSteps = state.steps;
+  if(state.startSmall){
+    const firstUndone = state.steps.findIndex(s => !s.done);
+    if(state.revealedCount === 1){
+      visibleSteps = firstUndone === -1 ? [] : [state.steps[firstUndone]];
+    }
+  }
+
+  visibleSteps.forEach((step) => {
+    const realIndex = state.steps.indexOf(step);
+    const el = document.createElement('div');
+    el.className = 'step-label' + (step.done ? ' done' : '');
+    el.innerHTML = `
+      <input type="checkbox" class="step-check" data-i="${realIndex}" ${step.done ? 'checked' : ''}>
+      <div class="step-body">
+        <div class="step-title">${escapeHtml(step.title || '')}</div>
+        <div class="step-detail">${escapeHtml(step.detail || '')}</div>
+        <div class="step-meta">
+          <span>${escapeHtml(step.category || '')}</span>
+          <span>${step.estimated_minutes ? step.estimated_minutes + ' min' : ''}</span>
+          <span>${escapeHtml(step.effort || '')} effort</span>
+        </div>
+      </div>`;
+    container.appendChild(el);
+  });
+
+  container.querySelectorAll('.step-check').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const i = Number(e.target.dataset.i);
+      state.steps[i].done = e.target.checked;
+      renderSteps();
+    });
+  });
+
+  const doneCount = state.steps.filter(s => s.done).length;
+  document.getElementById('progressLine').textContent =
+    state.steps.length ? `${doneCount} of ${state.steps.length} steps done` : '';
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
